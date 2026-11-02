@@ -1,0 +1,31 @@
+CREATE TABLE authors (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100)
+);
+
+CREATE TABLE genres (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100)
+);
+
+CREATE TABLE users (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(250) UNIQUE
+);
+
+CREATE TABLE books (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    title VARCHAR(200),
+    year INTEGER,
+    author_id INTEGER REFERENCES authors(id),
+    genre_id INTEGER REFERENCES genres(id)
+);
+
+CREATE TABLE borrowings (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id),
+    book_id INTEGER REFERENCES books(id),
+    borrow_date DATE,
+    return_date DATE
+);

@@ -1,4 +1,3 @@
-import javax.swing.plaf.IconUIResource;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Scanner;
@@ -11,11 +10,8 @@ public class Main
         String user = System.getenv("DB_USER");
         String password = System.getenv("DB_PASSWORD");
 
-        try
+        try(Connection connection = DriverManager.getConnection(url, user, password))
         {
-            Connection connection =
-                    DriverManager.getConnection(url, user, password);
-
             Scanner scanner = new Scanner(System.in);
 
             while (true)
@@ -41,84 +37,90 @@ public class Main
                     System.out.print("Enter book year: ");
                     int year = scanner.nextInt();
 
-                    String sql = "SELECT id ,name FROM authors";
+                    String authorSql =
+                            "SELECT id, name FROM authors";
 
-                    PreparedStatement statement =
-                            connection.prepareStatement(sql);
+                    int authorId;
 
-                    ResultSet resultSet =
-                            statement.executeQuery();
-
-                    ArrayList<Integer> authorIds = new ArrayList<>();
-
-                    System.out.println("Choose author: ");
-
-                    while (resultSet.next())
+                    try(PreparedStatement authorStatement = connection.prepareStatement(authorSql);
+                        ResultSet authorResultSet = authorStatement.executeQuery())
                     {
-                        int id = resultSet.getInt("id");
-                        String name = resultSet.getString("name");
-                        authorIds.add(id);
+                        ArrayList<Integer> authorIds = new ArrayList<>();
 
-                        System.out.println(authorIds.size() + " | " + name);
+                        System.out.println("Choose author: ");
+
+                        while (authorResultSet.next())
+                        {
+                            int id = authorResultSet.getInt("id");
+                            String name = authorResultSet.getString("name");
+                            authorIds.add(id);
+
+                            System.out.println(authorIds.size() + " | " + name);
+                        }
+
+                        System.out.print("Your choice: ");
+                        int authorChoice = scanner.nextInt();
+
+                        if(authorChoice < 1 || authorChoice > authorIds.size())
+                        {
+                            System.out.println("Invalid author choice: ");
+                            continue;
+                        }
+
+                        authorId = authorIds.get(authorChoice - 1);
                     }
 
-                    System.out.print("Your choice: ");
-                    int authorChoice = scanner.nextInt();
+                    String genreSql =
+                            "SELECT id, name FROM genres";
 
-                    if(authorChoice < 1 || authorChoice > authorIds.size())
+                    int genreId;
+
+                    try(PreparedStatement genreStatement = connection.prepareStatement(genreSql);
+                        ResultSet genreResultSet = genreStatement.executeQuery())
                     {
-                        System.out.println("Invalid author choice: ");
-                        continue;
+                        System.out.println("Choose genre: ");
+
+                        ArrayList<Integer> genreIds = new ArrayList<>();
+
+                        while (genreResultSet.next())
+                        {
+                            int id = genreResultSet.getInt("id");
+                            String name = genreResultSet.getString("name");
+                            genreIds.add(id);
+
+                            System.out.println(genreIds.size() + " | " + name);
+                        }
+
+                        System.out.print("Your choice: ");
+                        int genreChoice = scanner.nextInt();
+
+                        if(genreChoice < 1 || genreChoice > genreIds.size())
+                        {
+                            System.out.println("Invalid genre choice: ");
+                            continue;
+                        }
+
+                        genreId = genreIds.get(genreChoice - 1);
                     }
 
-                    int authorId = authorIds.get(authorChoice - 1);
-
-                    sql = "SELECT id, name FROM genres";
-
-                    statement = connection.prepareStatement(sql);
-
-                    resultSet = statement.executeQuery();
-
-                    System.out.println("Choose genre: ");
-
-                    ArrayList<Integer> genreIds = new ArrayList<>();
-
-                    while (resultSet.next())
-                    {
-                        int id = resultSet.getInt("id");
-                        String name = resultSet.getString("name");
-                        genreIds.add(id);
-
-                        System.out.println(genreIds.size() + " | " + name);
-                    }
-
-                    System.out.print("Your choice: ");
-                    int genreChoice = scanner.nextInt();
-
-                    if(genreChoice < 1 || genreChoice > genreIds.size())
-                    {
-                        System.out.println("Invalid genre choice: ");
-                        continue;
-                    }
-
-                    int genreId = genreIds.get(genreChoice - 1);
-
-                    sql = "INSERT INTO books(title, year, author_id, genre_id)" +
+                    String insertSql =
+                            "INSERT INTO books(title, year, author_id, genre_id) " +
                             "VALUES (?, ?, ?, ?)";
 
-                    statement = connection.prepareStatement(sql);
+                    try(PreparedStatement insertStatement = connection.prepareStatement(insertSql))
+                    {
+                        insertStatement.setString(1, title);
+                        insertStatement.setInt(2, year);
+                        insertStatement.setInt(3, authorId);
+                        insertStatement.setInt(4, genreId);
 
-                    statement.setString(1, title);
-                    statement.setInt(2, year);
-                    statement.setInt(3, authorId);
-                    statement.setInt(4, genreId);
+                        int rows = insertStatement.executeUpdate();
 
-                    int rows = statement.executeUpdate();
-
-                    System.out.println("Added: " + rows);
+                        System.out.println("Added: " + rows);
+                    }
                 } else if (choice == 2)
                 {
-                    String  sql =
+                    String  showSql =
                             "SELECT " +
                                     "books.id, " +
                                     "books.title, " +
@@ -127,29 +129,27 @@ public class Main
                                     "genres.name AS genre " +
                                     "FROM books " +
                                     "JOIN authors ON books.author_id = authors.id " +
-                                    "Join genres ON books.genre_id = genres.id ";
+                                    "JOIN genres ON books.genre_id = genres.id ";
 
-                    PreparedStatement statement =
-                            connection.prepareStatement(sql);
-
-                    ResultSet resultSet =
-                            statement.executeQuery();
-
-                    while (resultSet.next())
+                    try(PreparedStatement showStatement = connection.prepareStatement(showSql);
+                        ResultSet showResultSet = showStatement.executeQuery())
                     {
-                        int id = resultSet.getInt("id");
-                        String title = resultSet.getString("title");
-                        int year = resultSet.getInt("year");
-                        String author = resultSet.getString("author");
-                        String genre = resultSet.getString("genre");
+                        while (showResultSet.next())
+                        {
+                            int id = showResultSet.getInt("id");
+                            String title = showResultSet.getString("title");
+                            int year = showResultSet.getInt("year");
+                            String author = showResultSet.getString("author");
+                            String genre = showResultSet.getString("genre");
 
-                        System.out.println(id + " | " + title + " | " + year + " | " + author + " | " + genre);
+                            System.out.println(id + " | " + title + " | " + year + " | " + author + " | " + genre);
+                        }
                     }
                 } else if (choice == 3)
                 {
                     scanner.nextLine();
 
-                    String sql =
+                    String searchSql =
                             "SELECT " +
                                     "books.id, " +
                                     "books.title, " +
@@ -158,150 +158,156 @@ public class Main
                                     "genres.name AS genre " +
                                     "FROM books " +
                                     "JOIN authors ON books.author_id = authors.id " +
-                                    "Join genres ON books.genre_id = genres.id " +
+                                    "JOIN genres ON books.genre_id = genres.id " +
                                     "WHERE title = ? ";
 
-                    PreparedStatement statement =
-                            connection.prepareStatement(sql);
-
-                    System.out.print("Enter book title: ");
-                    String a = scanner.nextLine();
-
-                    statement.setString(1, a);
-
-                    ResultSet resultSet =
-                            statement.executeQuery();
-
-                    while (resultSet.next())
+                    try(PreparedStatement searchStatement = connection.prepareStatement(searchSql))
                     {
-                        int id = resultSet.getInt("id");
-                        String title = resultSet.getString("title");
-                        int year = resultSet.getInt("year");
-                        String author = resultSet.getString("author");
-                        String genre = resultSet.getString("genre");
+                        System.out.print("Enter book title: ");
+                        String searchTitle = scanner.nextLine();
 
-                        System.out.println(id + " | " + title + " | " + year + " | " + author + " | " + genre);
+                        searchStatement.setString(1, searchTitle);
+
+                        try(ResultSet searchResultSet = searchStatement.executeQuery())
+                        {
+                            while (searchResultSet.next())
+                            {
+                                int id = searchResultSet.getInt("id");
+                                String title = searchResultSet.getString("title");
+                                int year = searchResultSet.getInt("year");
+                                String author = searchResultSet.getString("author");
+                                String genre = searchResultSet.getString("genre");
+
+                                System.out.println(id + " | " + title + " | " + year + " | " + author + " | " + genre);
+                            }
+                        }
                     }
                 } else if (choice == 4)
                 {
-                    String sql =
+                    String deleteSql =
                             "DELETE FROM books " +
                                     "WHERE id = ? ";
 
-                    PreparedStatement statement =
-                            connection.prepareStatement(sql);
+                    try(PreparedStatement deleteStatement = connection.prepareStatement(deleteSql))
+                    {
+                        System.out.print("Enter book id: ");
+                        int id = scanner.nextInt();
 
-                    System.out.print("Enter book id: ");
-                    int id = scanner.nextInt();
+                        deleteStatement.setInt(1, id);
 
-                    statement.setInt(1, id);
+                        int rows = deleteStatement.executeUpdate();
 
-                    int rows = statement.executeUpdate();
-
-                    System.out.println("Deleted: " + rows);
+                        System.out.println("Deleted: " + rows);
+                    }
                 } else if (choice == 5)
                 {
                     System.out.print("Enter book id: ");
-                    int idChoice = scanner.nextInt();
+                    int bookId = scanner.nextInt();
 
                     scanner.nextLine();
 
                     System.out.println("Enter book title: ");
-                    String titleChoice = scanner.nextLine();
+                    String newTitle = scanner.nextLine();
 
                     System.out.println("Enter book year: ");
-                    int yearChoice = scanner.nextInt();
+                    int newYear = scanner.nextInt();
 
-                    String sql =
+                    String authorSql =
                             "SELECT id, name FROM authors";
-                    PreparedStatement statement =
-                            connection.prepareStatement(sql);
 
-                    ResultSet resultSet =
-                            statement.executeQuery();
+                    int authorId;
 
-                    ArrayList<Integer> authorIds = new ArrayList<>();
-
-                    System.out.println("Choose author: ");
-
-                    while (resultSet.next())
+                    try(PreparedStatement authorStatement = connection.prepareStatement(authorSql);
+                        ResultSet authorResultSet = authorStatement.executeQuery())
                     {
-                        int id = resultSet.getInt("id");
-                        String name = resultSet.getString("name");
-                        authorIds.add(id);
+                        ArrayList<Integer> authorIds = new ArrayList<>();
 
-                        System.out.println(authorIds.size() + " | " + name);
+                        System.out.println("Choose author: ");
+
+                        while (authorResultSet.next())
+                        {
+                            int id = authorResultSet.getInt("id");
+                            String name = authorResultSet.getString("name");
+                            authorIds.add(id);
+
+                            System.out.println(authorIds.size() + " | " + name);
+                        }
+
+                        System.out.print("Your choice: ");
+                        int authorChoice = scanner.nextInt();
+
+                        if(authorChoice < 1 || authorChoice > authorIds.size())
+                        {
+                            System.out.println("Invalid author choice: ");
+                            continue;
+                        }
+
+                        authorId = authorIds.get(authorChoice - 1);
                     }
 
-                    System.out.print("Your choice: ");
-                    int authorChoice = scanner.nextInt();
-
-                    if(authorChoice < 1 || authorChoice > authorIds.size())
-                    {
-                        System.out.println("Invalid author choice: ");
-                        continue;
-                    }
-
-                    int authorId = authorIds.get(authorChoice - 1);
-
-                    sql =
+                    String genreSql =
                             "SELECT id, name FROM genres";
 
-                    statement =
-                            connection.prepareStatement(sql);
+                    int genreId;
 
-                    resultSet =
-                            statement.executeQuery();
-
-                    ArrayList<Integer> genreIds = new ArrayList<>();
-
-                    System.out.println("Choose genre: ");
-
-                    while (resultSet.next())
+                    try(PreparedStatement genreStatement = connection.prepareStatement(genreSql);
+                        ResultSet genreResultSet = genreStatement.executeQuery())
                     {
-                        int id = resultSet.getInt("id");
-                        String name = resultSet.getString("name");
-                        genreIds.add(id);
+                        ArrayList<Integer> genreIds = new ArrayList<>();
 
-                        System.out.println(genreIds.size() + " | " + name);
+                        System.out.println("Choose genre: ");
+
+                        while (genreResultSet.next())
+                        {
+                            int id = genreResultSet.getInt("id");
+                            String name = genreResultSet.getString("name");
+                            genreIds.add(id);
+
+                            System.out.println(genreIds.size() + " | " + name);
+                        }
+
+                        System.out.print("Your choice: ");
+                        int genreChoice = scanner.nextInt();
+
+                        if(genreChoice < 1 || genreChoice > genreIds.size())
+                        {
+                            System.out.println("Invalid genre choice: ");
+                            continue;
+                        }
+
+                        genreId = genreIds.get(genreChoice - 1);
                     }
 
-                    System.out.print("Your choice: ");
-                    int genreChoice = scanner.nextInt();
-
-                    if(genreChoice < 1 || genreChoice > genreIds.size())
-                    {
-                        System.out.println("Invalid genre choice: ");
-                        continue;
-                    }
-
-                    int genreId = genreIds.get(genreChoice - 1);
-
-                    sql =
+                    String updateSql =
                             "UPDATE books " +
                                     "SET title = ?, year = ?, author_id = ?, genre_id = ? " +
                                     "WHERE id = ?";
 
-                    statement = connection.prepareStatement(sql);
+                    try(PreparedStatement updateStatement = connection.prepareStatement(updateSql))
+                    {
+                        updateStatement.setString(1, newTitle);
+                        updateStatement.setInt(2, newYear);
+                        updateStatement.setInt(3, authorId);
+                        updateStatement.setInt(4, genreId);
+                        updateStatement.setInt(5, bookId);
 
-                    statement.setString(1, titleChoice);
-                    statement.setInt(2, yearChoice);
-                    statement.setInt(3, authorId);
-                    statement.setInt(4, genreId);
-                    statement.setInt(5, idChoice);
+                        int rows = updateStatement.executeUpdate();
 
-                    int rows = statement.executeUpdate();
-
-                    System.out.println("Updeted: " + rows);
+                        System.out.println("Updated: " + rows);
+                    }
                 } else if (choice == 6)
                 {
                     return;
+                }
+                else
+                {
+                    System.out.println("Invalid menu choice.");
                 }
             }
         }
         catch (Exception e)
         {
-            System.out.println("Connection error!");
+            System.out.println("Unexpected error!");
             e.printStackTrace();
         }
     }

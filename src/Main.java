@@ -1,6 +1,7 @@
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Scanner;
+import java.time.Year;
 
 public class Main
 {
@@ -24,8 +25,24 @@ public class Main
                 System.out.println("5. Update book");
                 System.out.println("6. Exit");
 
-                System.out.print("Choose: ");
-                int choice = scanner.nextInt();
+                int choice;
+
+                while(true)
+                {
+                    try
+                    {
+                        System.out.print("Choose: ");
+                        String input = scanner.nextLine().strip();
+                        choice = Integer.parseInt(input);
+                    }
+                    catch (NumberFormatException e)
+                    {
+                        System.out.println("Please enter a valid menu choice!");
+                        continue;
+                    }
+
+                    break;
+                }
 
                 if(choice == 1)
                 {
@@ -62,17 +79,57 @@ public class Main
             System.out.println("Database error!");
             e.printStackTrace();
         }
+        catch (RuntimeException e)
+        {
+            System.out.println("Unexpected application error!");
+            e.printStackTrace();
+        }
     }
 
     public static void addBook(Connection connection, Scanner scanner) throws SQLException
     {
-        scanner.nextLine();
+        int currentYear = Year.now().getValue();
 
-        System.out.print("Enter book title: ");
-        String title = scanner.nextLine();
+        String title;
 
-        System.out.print("Enter book year: ");
-        int year = scanner.nextInt();
+        while (true)
+        {
+            System.out.print("Enter book title: ");
+            title = scanner.nextLine().strip();
+
+            if (title.isEmpty())
+            {
+                System.out.println("Book title cannot be empty!");
+                continue;
+            }
+
+            break;
+        }
+
+        int year;
+
+        while(true)
+        {
+            try
+            {
+                System.out.print("Enter book year: ");
+                String input = scanner.nextLine().strip();
+                year = Integer.parseInt(input);
+            }
+            catch (NumberFormatException e)
+            {
+                System.out.println("Please enter a valid year!");
+                continue;
+            }
+
+            if(year <= 0 || year > currentYear)
+            {
+                System.out.println("Invalid year!");
+                continue;
+            }
+
+            break;
+        }
 
         String authorSql =
                 "SELECT id, name FROM authors";
@@ -103,8 +160,19 @@ public class Main
 
             while(true)
             {
-                System.out.print("Your choice: ");
-                int authorChoice = scanner.nextInt();
+                int authorChoice;
+
+                try
+                {
+                    System.out.print("Your choice: ");
+                    String input = scanner.nextLine().strip();
+                    authorChoice = Integer.parseInt(input);
+                }
+                catch (NumberFormatException e)
+                {
+                    System.out.println("Please enter a valid author number!");
+                    continue;
+                }
 
                 if(authorChoice >= 1 && authorChoice <= authorIds.size())
                 {
@@ -112,7 +180,7 @@ public class Main
                     break;
                 }
 
-                System.out.println("Invalid author choice: ");
+                System.out.println("Invalid author choice! ");
             }
         }
 
@@ -145,8 +213,19 @@ public class Main
 
             while(true)
             {
-                System.out.print("Your choice: ");
-                int genreChoice = scanner.nextInt();
+                int genreChoice;
+
+                try
+                {
+                    System.out.print("Your choice: ");
+                    String input = scanner.nextLine().strip();
+                    genreChoice = Integer.parseInt(input);
+                }
+                catch (NumberFormatException e)
+                {
+                    System.out.println("Please enter a valid genre number!");
+                    continue;
+                }
 
                 if(genreChoice >= 1 && genreChoice <= genreIds.size())
                 {
@@ -154,7 +233,7 @@ public class Main
                     break;
                 }
 
-                System.out.println("Invalid genre choice: ");
+                System.out.println("Invalid genre choice! ");
             }
         }
 
@@ -171,7 +250,14 @@ public class Main
 
             int rows = insertStatement.executeUpdate();
 
-            System.out.println("Added: " + rows);
+            if (rows == 1)
+            {
+                System.out.println("Book added successfully!");
+            }
+            else
+            {
+                System.out.println("Book was not added!");
+            }
         }
     }
 
@@ -191,8 +277,12 @@ public class Main
         try(PreparedStatement showStatement = connection.prepareStatement(showSql);
             ResultSet showResultSet = showStatement.executeQuery())
         {
+            boolean found = false;
+
             while (showResultSet.next())
             {
+                found = true;
+
                 int id = showResultSet.getInt("id");
                 String title = showResultSet.getString("title");
                 int year = showResultSet.getInt("year");
@@ -201,13 +291,16 @@ public class Main
 
                 System.out.println(id + " | " + title + " | " + year + " | " + author + " | " + genre);
             }
+
+            if (!found)
+            {
+                System.out.println("No books available.");
+            }
         }
     }
 
     public static void searchBook(Connection connection, Scanner scanner) throws SQLException
     {
-        scanner.nextLine();
-
         String searchSql =
                 "SELECT " +
                         "books.id, " +
@@ -222,15 +315,31 @@ public class Main
 
         try(PreparedStatement searchStatement = connection.prepareStatement(searchSql))
         {
-            System.out.print("Enter book title: ");
-            String searchTitle = scanner.nextLine();
+            String searchTitle;
+            while(true)
+            {
+                System.out.print("Enter book title: ");
+                searchTitle = scanner.nextLine().strip();
+
+                if(searchTitle.isEmpty())
+                {
+                    System.out.println("Book title cannot be empty!");
+                    continue;
+                }
+
+                break;
+            }
 
             searchStatement.setString(1, searchTitle);
 
-            try(ResultSet searchResultSet = searchStatement.executeQuery())
+            try (ResultSet searchResultSet = searchStatement.executeQuery())
             {
+                boolean found = false;
+
                 while (searchResultSet.next())
                 {
+                    found = true;
+
                     int id = searchResultSet.getInt("id");
                     String title = searchResultSet.getString("title");
                     int year = searchResultSet.getInt("year");
@@ -238,6 +347,11 @@ public class Main
                     String genre = searchResultSet.getString("genre");
 
                     System.out.println(id + " | " + title + " | " + year + " | " + author + " | " + genre);
+                }
+
+                if (!found)
+                {
+                    System.out.println("Book not found!");
                 }
             }
         }
@@ -251,29 +365,116 @@ public class Main
 
         try(PreparedStatement deleteStatement = connection.prepareStatement(deleteSql))
         {
-            System.out.print("Enter book id: ");
-            int id = scanner.nextInt();
+            int id;
+
+            while(true)
+            {
+                try
+                {
+                    System.out.print("Enter book id: ");
+                    String input = scanner.nextLine().strip();
+                    id = Integer.parseInt(input);
+                }
+                catch (NumberFormatException e)
+                {
+                    System.out.println("Please enter a valid ID!");
+                    continue;
+                }
+
+                if (id <= 0)
+                {
+                    System.out.println("ID must be positive!");
+                    continue;
+                }
+
+                break;
+            }
 
             deleteStatement.setInt(1, id);
 
             int rows = deleteStatement.executeUpdate();
 
-            System.out.println("Deleted: " + rows);
+            if(rows == 1)
+            {
+                System.out.println("Book deleted successfully!");
+            }
+            else
+            {
+                System.out.println("Book not found!");
+            }
         }
     }
 
     public static void updateBook(Connection connection, Scanner scanner) throws SQLException
     {
-        System.out.print("Enter book id: ");
-        int bookId = scanner.nextInt();
+        int currentYear = Year.now().getValue();
 
-        scanner.nextLine();
+        int bookId;
 
-        System.out.println("Enter book title: ");
-        String newTitle = scanner.nextLine();
+        while(true)
+        {
+            try
+            {
+                System.out.print("Enter book id: ");
+                String input = scanner.nextLine().strip();
+                bookId = Integer.parseInt(input);
+            }
+            catch (NumberFormatException e)
+            {
+                System.out.println("Please enter a valid ID!");
+                continue;
+            }
 
-        System.out.println("Enter book year: ");
-        int newYear = scanner.nextInt();
+            if (bookId <= 0)
+            {
+                System.out.println("ID must be positive!");
+                continue;
+            }
+
+            break;
+        }
+
+        String newTitle;
+
+        while (true)
+        {
+            System.out.println("Enter book title: ");
+            newTitle = scanner.nextLine().strip();
+
+            if(newTitle.isEmpty())
+            {
+                System.out.println("Book title cannot be empty!");
+                continue;
+            }
+
+            break;
+        }
+
+        int newYear;
+
+        while (true)
+        {
+            try
+            {
+                System.out.println("Enter book year: ");
+                String input = scanner.nextLine().strip();
+                newYear = Integer.parseInt(input);
+            }
+            catch (NumberFormatException e)
+            {
+                System.out.println("Please enter a valid year!");
+                continue;
+            }
+
+            if (newYear <= 0 || newYear > currentYear)
+            {
+                System.out.println("Invalid year!");
+                continue;
+            }
+
+            break;
+        }
+
 
         String authorSql =
                 "SELECT id, name FROM authors";
@@ -304,8 +505,19 @@ public class Main
 
             while (true)
             {
-                System.out.print("Your choice: ");
-                int authorChoice = scanner.nextInt();
+                int authorChoice;
+
+                try
+                {
+                    System.out.print("Your choice: ");
+                    String input = scanner.nextLine().strip();
+                    authorChoice = Integer.parseInt(input);
+                }
+                catch (NumberFormatException e)
+                {
+                    System.out.println("Please enter a valid author choice!");
+                    continue;
+                }
 
                 if(authorChoice >= 1 && authorChoice <= authorIds.size())
                 {
@@ -313,7 +525,7 @@ public class Main
                     break;
                 }
 
-                System.out.println("Invalid author choice: ");
+                System.out.println("Invalid author choice!");
             }
         }
 
@@ -346,8 +558,19 @@ public class Main
 
             while (true)
             {
-                System.out.print("Your choice: ");
-                int genreChoice = scanner.nextInt();
+                int genreChoice;
+
+                try
+                {
+                    System.out.print("Your choice: ");
+                    String input = scanner.nextLine().strip();
+                    genreChoice = Integer.parseInt(input);
+                }
+                catch (NumberFormatException e)
+                {
+                    System.out.println("Please enter a valid genre choice!");
+                    continue;
+                }
 
                 if(genreChoice >= 1 && genreChoice <= genreIds.size())
                 {
@@ -355,7 +578,7 @@ public class Main
                     break;
                 }
 
-                System.out.println("Invalid genre choice: ");
+                System.out.println("Invalid genre choice!");
             }
         }
 
@@ -374,7 +597,14 @@ public class Main
 
             int rows = updateStatement.executeUpdate();
 
-            System.out.println("Updated: " + rows);
+            if (rows == 1)
+            {
+                System.out.println("Book updated successfully!");
+            }
+            else
+            {
+                System.out.println("Book not found!");
+            }
         }
     }
 }

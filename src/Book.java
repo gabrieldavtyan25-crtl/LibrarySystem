@@ -6,6 +6,14 @@ public class Book
     private Author author;
     private Genre genre;
 
+    public Book(String title, int year, Author author, Genre genre)
+    {
+        this.title = title;
+        this.year = year;
+        this.author = author;
+        this.genre = genre;
+    }
+
     public Book(int id, String title, int year, Author author, Genre genre)
     {
         this.id = id;
@@ -58,5 +66,11 @@ public class Book
     public void setGenre(Genre genre)
     {
         this.genre = genre;
+    }
+
+    @Override
+    public String toString()
+    {
+        return "Book #" + this.id + " | " + this.title + " | " + this.year + " | " + this.author.getName() + " | " + this.genre.getName();
     }
 }

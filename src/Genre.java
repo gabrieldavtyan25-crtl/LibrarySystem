@@ -3,6 +3,11 @@ public class Genre
     private int id;
     private String name;
 
+    public Genre(String name)
+    {
+        this.name = name;
+    }
+
     public Genre(int id, String name)
     {
         this.id = id;
@@ -22,5 +27,11 @@ public class Genre
     public void setName(String name)
     {
         this.name = name;
+    }
+
+    @Override
+    public String toString()
+    {
+        return "Genre #" + this.id + " | " + this.name;
     }
 }

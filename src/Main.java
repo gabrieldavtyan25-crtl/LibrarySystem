@@ -4,6 +4,20 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Scanner;
 
+import database.DatabaseConnection;
+
+import model.Book;
+import model.Author;
+import model.Genre;
+
+import repository.AuthorRepository;
+import repository.BookRepository;
+import repository.GenreRepository;
+
+import service.AuthorService;
+import service.BookService;
+import service.GenreService;
+
 public class Main
 {
     public static void main(String[] args)

@@ -1,6 +1,12 @@
+package service;
+
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Optional;
+
+import model.Genre;
+
+import repository.GenreRepository;
 
 public class GenreService
 {

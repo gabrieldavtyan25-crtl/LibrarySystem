@@ -1,14 +1,16 @@
-public class Genre
+package model;
+
+public class Author
 {
     private int id;
     private String name;
 
-    public Genre(String name)
+    public Author(String name)
     {
         this.name = name;
     }
 
-    public Genre(int id, String name)
+    public Author(int id, String name)
     {
         this.id = id;
         this.name = name;
@@ -32,6 +34,6 @@ public class Genre
     @Override
     public String toString()
     {
-        return "Genre #" + this.id + " | " + this.name;
+        return "Author #" + this.id + " | " + this.name;
     }
 }

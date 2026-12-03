@@ -1,8 +1,14 @@
+package repository;
+
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+
+import model.Book;
+import model.Author;
+import model.Genre;
 
 public class BookRepository
 {

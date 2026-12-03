@@ -1,6 +1,10 @@
+package repository;
+
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Optional;
+
+import model.Author;
 
 public class AuthorRepository
 {

@@ -1,6 +1,12 @@
+package service;
+
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Optional;
+
+import model.Author;
+
+import repository.AuthorRepository;
 
 public class AuthorService
 {

@@ -30,8 +30,13 @@ CREATE TABLE book_copies (
 
 CREATE TABLE borrowings (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id),
-    book_id INTEGER REFERENCES books(id),
-    borrow_date DATE,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    book_copy_id INTEGER NOT NULL REFERENCES book_copies(id),
+    borrow_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    due_date DATE NOT NULL,
     return_date DATE
 );
+
+CREATE UNIQUE INDEX unique_active_borrowing
+ON borrowings(book_copy_id)
+WHERE return_date IS NULL;
